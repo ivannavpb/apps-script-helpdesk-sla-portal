@@ -1,0 +1,14 @@
+# Dependencies & logs
+node_modules/
+npm-debug.log*
+*.log
+
+# Local clasp credentials (never commit real script IDs or OAuth tokens)
+.clasp.json
+.clasprc.json
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

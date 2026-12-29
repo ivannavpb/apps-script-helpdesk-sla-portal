@@ -1,0 +1,15 @@
+{
+  "name": "apps-script-helpdesk-sla-portal",
+  "version": "1.0.0",
+  "description": "Clean-room Google Apps Script Multi-Portal IT Helpdesk & Precision SLA Suite (Tailwind CSS + Chart.js + Local Preview + Automated Tests).",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "preview": "node preview/server.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "author": "Ivanna Perez",
+  "license": "MIT"
+}

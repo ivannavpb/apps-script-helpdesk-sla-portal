@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Insights Gerenciales y SLA Equipo · NovaRetail</title>
+    <?!= include('SlaEngineClient'); ?>
+  </head>
+  <body class="sla-canvas text-neutral-900 min-h-screen">
+    <div id="topNavRoot"></div>
+
+    <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+      <!-- Signature Dark Executive Header (#0a0a0a) with LIVE badge -->
+      <div class="bg-[#0a0a0a] text-white rounded-2xl p-6 shadow-lg border border-neutral-800 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold uppercase tracking-wider">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Live · SLA Engine
+            </span>
+            <span class="text-xs text-neutral-400">Meta Corporativa ≥ 90%</span>
+          </div>
+          <h1 class="font-display text-2xl font-extrabold tracking-tight">Insights Gerenciales y SLA del Equipo</h1>
+          <p class="text-xs text-neutral-400 mt-1">
+            Seguimiento de cumplimiento SLA, tasa de reaperturas, backlog operativo y control de políticas por etiqueta.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="inline-flex p-1 rounded-full bg-neutral-900 border border-neutral-800">
+            <button id="tabDash" onclick="switchInsightsTab('dash')" class="px-4 py-1.5 rounded-full text-xs font-extrabold bg-amber-400 text-black">Dashboard</button>
+            <button id="tabTeam" onclick="switchInsightsTab('team')" class="px-4 py-1.5 rounded-full text-xs font-bold text-neutral-300 hover:text-white">SLA Equipo</button>
+          </div>
+          <button
+            onclick="openPolicyModal()"
+            class="px-3.5 py-2 rounded-xl bg-white hover:bg-neutral-100 text-black text-xs font-extrabold border-2 border-amber-400 transition"
+          >
+            <i class="fa-solid fa-sliders mr-1.5 text-indigo-600"></i>Editar Tiempos SLA
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 1: OPERATIONAL DASHBOARD -->
+      <section id="viewDash" class="space-y-5">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div class="md:col-span-2 bg-white rounded-2xl border border-[#e8e8e8] p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-extrabold uppercase tracking-wide text-neutral-500">Cumplimiento SLA Global</span>
+              <span id="goalBadge" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold"></span>
+            </div>
+            <div class="flex items-end gap-3">
+              <div id="heroCompliance" class="font-display text-4xl font-extrabold text-black">--%</div>
+              <div class="text-xs text-neutral-500 pb-1">Objetivo mensual: <strong>≥90%</strong></div>
+            </div>
+            <div class="mt-3 h-3 rounded-full bg-neutral-100 overflow-hidden relative">
+              <div id="heroBar" class="h-full bg-emerald-500 rounded-full transition-all"></div>
+              <div class="absolute top-0 bottom-0 w-0.5 bg-black" style="left:90%" title="Meta 90%"></div>
+            </div>
+            <div id="heroSub" class="text-xs text-neutral-500 mt-2"></div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-[#e8e8e8] p-5 shadow-sm">
+            <div class="text-xs font-extrabold uppercase tracking-wide text-neutral-500 mb-2">Tasa de Éxito (Sin Reapertura)</div>
+            <div id="changeSuccessVal" class="font-display text-3xl font-extrabold text-indigo-700">--%</div>
+            <div id="reopenSub" class="text-xs text-neutral-500 mt-2"></div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-[#e8e8e8] p-5 shadow-sm">
+            <div class="text-xs font-extrabold uppercase tracking-wide text-neutral-500 mb-2">Alertas Operativas</div>
+            <div id="atRiskVal" class="font-display text-3xl font-extrabold text-amber-600">--</div>
+            <div id="pausedSub" class="text-xs text-neutral-500 mt-2"></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-[#e8e8e8] p-5 shadow-sm">
+            <h2 class="font-display text-xs font-extrabold uppercase tracking-wider text-neutral-600 mb-3">
+              Tendencia Entrada vs. Salida de Tickets
+            </h2>
+            <div class="h-64">
+              <canvas id="trendChart"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-[#e8e8e8] p-5 shadow-sm space-y-4">
+            <div>
+              <h2 class="font-display text-xs font-extrabold uppercase tracking-wider text-neutral-600 mb-2">
+                Motivos de Incumplimiento SLA
+              </h2>
+              <div id="breachCausesList" class="space-y-2 text-xs"></div>
+            </div>
+            <div class="pt-3 border-t border-neutral-200">
+              <h2 class="font-display text-xs font-extrabold uppercase tracking-wider text-neutral-600 mb-2">
+                Antigüedad del Backlog Abierto
+              </h2>
+              <div id="backlogList" class="grid grid-cols-2 gap-2 text-xs"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <!-- Operational Team Scorecard (NO bonus / points) -->
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-[#e8e8e8] p-5 shadow-sm">
+            <h2 class="font-display text-xs font-extrabold uppercase tracking-wider text-neutral-600 mb-3">
+              Resumen Operativo por Especialista
+            </h2>
+            <div class="overflow-x-auto rounded-xl border border-neutral-200">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-[#faf8f3] text-xs uppercase text-neutral-600 border-b border-[#ece6d3]">
+                  <tr>
+                    <th class="px-4 py-2.5">Especialista</th>
+                    <th class="px-4 py-2.5 text-center">Cerrados</th>
+                    <th class="px-4 py-2.5 text-center">En Curso</th>
+                    <th class="px-4 py-2.5 text-center">Dentro / Fuera</th>
+                    <th class="px-4 py-2.5 text-center">Prom. Atención</th>
+                    <th class="px-4 py-2.5 text-right">SLA %</th>
+                  </tr>
+                </thead>
+                <tbody id="scorecardBody" class="divide-y divide-neutral-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Executive Summary Card -->
+          <div class="bg-[#0a0a0a] text-white rounded-2xl border border-neutral-800 p-5 shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="flex items-center gap-2 mb-3">
+                <span class="w-7 h-7 rounded-lg bg-amber-400 text-black flex items-center justify-center text-xs font-extrabold">
+                  <i class="fa-solid fa-sparkles"></i>
+                </span>
+                <h2 class="font-display text-xs font-extrabold uppercase tracking-wider text-amber-400">
+                  Lectura Ejecutiva Automática
+                </h2>
+              </div>
+              <ul id="execSummaryList" class="space-y-2.5 text-xs text-neutral-200 leading-relaxed"></ul>
+            </div>
+            <div class="mt-4 pt-3 border-t border-neutral-800 text-[11px] text-neutral-400">
+              Generado sobre las métricas en vivo del motor SLA UTC-4.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: TEAM SLA RINGS + DRILL-DOWN + ON-CALL -->
+      <section id="viewTeam" class="hidden space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-bold text-neutral-600">
+            Haz clic en cualquier especialista para filtrar la tabla de tickets debajo.
+          </div>
+          <button
+            id="clearAgentFilterBtn"
+            onclick="selectTeamAgent(null)"
+            class="hidden px-3 py-1 rounded-full bg-black text-white text-xs font-bold"
+          >
+            Mostrar todo el equipo ×
+          </button>
+        </div>
+
+        <div id="agentRingsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"></div>
+
+        <!-- Drill-Down Tickets Table -->
+        <div class="bg-white rounded-2xl border border-[#e8e8e8] shadow-sm overflow-hidden">
+          <div class="p-4 border-b border-neutral-200 flex items-center justify-between">
+            <h3 id="drillTitle" class="font-display text-sm font-extrabold text-black">Tickets del Equipo (Todos)</h3>
+            <span id="drillCount" class="text-xs font-bold text-neutral-500"></span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-[#faf8f3] text-xs uppercase text-neutral-600 border-b border-[#ece6d3]">
+                <tr>
+                  <th class="px-4 py-3">Código</th>
+                  <th class="px-4 py-3">Especialista</th>
+                  <th class="px-4 py-3">Categoría / Detalle</th>
+                  <th class="px-4 py-3">Política</th>
+                  <th class="px-4 py-3">Estado</th>
+                  <th class="px-4 py-3">SLA</th>
+                </tr>
+              </thead>
+              <tbody id="drillBody" class="divide-y divide-neutral-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- On-Call Schedule -->
+        <div class="bg-white rounded-2xl border border-[#e8e8e8] p-5 shadow-sm">
+          <h2 class="font-display text-xs font-extrabold uppercase tracking-wider text-neutral-600 mb-3">
+            Rol de Guardias Programadas (Titular / Apoyo)
+          </h2>
+          <div id="guardScheduleList" class="grid grid-cols-1 sm:grid-cols-5 gap-3 text-xs"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Live SLA Policy Editor Modal -->
+    <div id="policyModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl max-w-xl w-full overflow-hidden shadow-2xl border border-neutral-200">
+        <div class="top-accent-bar"></div>
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-display text-lg font-bold">Editar Tiempos SLA por Etiqueta</h3>
+            <button onclick="closePolicyModal()" class="text-neutral-400 hover:text-black">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+          <p class="text-xs text-neutral-500 mb-4">
+            Ajusta el tiempo máximo en minutos para cualquier política <code>SS-1..SS-8</code>. Al guardar, el cumplimiento global y por agente se recalcula al instante.
+          </p>
+          <div id="policyEditorList" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
+          <div class="mt-4 flex justify-end">
+            <button onclick="closePolicyModal()" class="px-4 py-2 rounded-xl bg-black text-white text-xs font-bold">Cerrar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let insightsData = null;
+      let trendChart = null;
+      let selectedAgentId = null;
+
+      document.getElementById('topNavRoot').innerHTML = NovaHelpdesk.renderTopNav('insights');
+
+      function loadInsights() {
+        google.script.run
+          .withSuccessHandler((data) => {
+            insightsData = data;
+            renderDashboard();
+            renderTeamSla();
+          })
+          .getInsightsBundle();
+      }
+
+      function renderDashboard() {
+        const ins = insightsData.insights;
+        document.getElementById('heroCompliance').textContent = ins.compliancePct + '%';
+        document.getElementById('heroBar').style.width = Math.min(100, ins.compliancePct) + '%';
+        document.getElementById('heroBar').className =
+          'h-full rounded-full transition-all ' + (ins.goalMet ? 'bg-emerald-500' : 'bg-amber-500');
+
+        const badge = document.getElementById('goalBadge');
+        badge.textContent = ins.goalMet ? '✅ Meta ≥90% Cumplida' : '⚠️ Bajo Meta 90%';
+        badge.className =
+          'px-2.5 py-0.5 rounded-full text-xs font-extrabold ' +
+          (ins.goalMet ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900');
+
+        document.getElementById('heroSub').textContent =
+          ins.counts.dentro +
+          ' dentro de SLA · ' +
+          ins.counts.fuera +
+          ' fuera de SLA · ' +
+          ins.counts.enCurso +
+          ' en curso · ' +
+          ins.counts.excluidos +
+          ' desestimados';
+
+        document.getElementById('changeSuccessVal').textContent = ins.changeSuccessPct + '%';
+        document.getElementById('reopenSub').textContent =
+          ins.reopenedCount + ' reapertura(s) de ' + ins.closedTotal + ' tickets cerrados';
+
+        document.getElementById('atRiskVal').textContent = ins.counts.atRisk + ' en riesgo';
+        document.getElementById('pausedSub').textContent =
+          ins.counts.pausado + ' pausado(s) en Falla Externa · ' + ins.counts.sinPolitica + ' sin política';
+
+        const ctx = document.getElementById('trendChart');
+        if (trendChart) trendChart.destroy();
+        trendChart = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: ins.trendSeries.map((r) => r.date.slice(5)),
+            datasets: [
+              { label: 'Entradas', data: ins.trendSeries.map((r) => r.created), backgroundColor: '#0A0A0A', borderRadius: 6 },
+              { label: 'Cerrados', data: ins.trendSeries.map((r) => r.closed), backgroundColor: '#F59E0B', borderRadius: 6 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom' } },
+            scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+          }
+        });
+
+        const causes = Object.entries(ins.breachCauses);
+        document.getElementById('breachCausesList').innerHTML = causes.length
+          ? causes
+              .map(
+                ([k, v]) =>
+                  '<div class="flex items-center justify-between p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-900"><span>' +
+                  k +
+                  '</span><span class="font-extrabold">' +
+                  v +
+                  '</span></div>'
+              )
+              .join('')
+          : '<div class="text-emerald-700 font-bold">Sin incumplimientos registrados.</div>';
+
+        document.getElementById('backlogList').innerHTML = Object.entries(ins.backlogBuckets)
+          .map(
+            ([k, v]) =>
+              '<div class="p-2.5 rounded-xl bg-[#faf8f3] border border-[#ece6d3]"><div class="text-neutral-500 font-bold">' +
+              k +
+              '</div><div class="font-display text-lg font-extrabold text-black">' +
+              v +
+              '</div></div>'
+          )
+          .join('');
+
+        document.getElementById('scorecardBody').innerHTML = ins.agentScorecards
+          .map((a) => {
+            const pctCls = a.compliancePct >= 90 ? 'text-emerald-700' : 'text-amber-700';
+            return (
+              '<tr class="hover:bg-[#faf8f3]">' +
+              '<td class="px-4 py-2.5"><div class="font-bold text-black">' +
+              a.name +
+              '</div><div class="text-xs text-neutral-500">' +
+              a.role +
+              '</div></td>' +
+              '<td class="px-4 py-2.5 text-center font-bold">' +
+              a.closedCount +
+              '</td>' +
+              '<td class="px-4 py-2.5 text-center font-semibold text-sky-700">' +
+              a.enCurso +
+              '</td>' +
+              '<td class="px-4 py-2.5 text-center text-xs font-bold"><span class="text-emerald-700">' +
+              a.dentro +
+              '</span> / <span class="text-red-600">' +
+              a.fuera +
+              '</span></td>' +
+              '<td class="px-4 py-2.5 text-center text-xs font-mono text-neutral-700">' +
+              NovaHelpdesk.formatMinutes(a.avgElapsedMinutes) +
+              '</td>' +
+              '<td class="px-4 py-2.5 text-right font-display font-extrabold ' +
+              pctCls +
+              '">' +
+              a.compliancePct +
+              '%</td></tr>'
+            );
+          })
+          .join('');
+
+        document.getElementById('execSummaryList').innerHTML = (ins.executiveSummary || [])
+          .map((line) => '<li class="flex gap-2"><span class="text-amber-400">▸</span><span>' + line + '</span></li>')
+          .join('');
+      }
+
+      function selectTeamAgent(agentId) {
+        selectedAgentId = selectedAgentId === agentId ? null : agentId;
+        renderTeamSla();
+      }
+
+      function renderTeamSla() {
+        const cards = insightsData.insights.agentScorecards
+          .map((a) => {
+            const r = 28;
+            const c = 2 * Math.PI * r;
+            const dash = c - (c * Math.min(100, a.compliancePct)) / 100;
+            const stroke = a.compliancePct >= 90 ? '#10B981' : '#F59E0B';
+            const activeCls =
+              selectedAgentId === a.id ? 'ring-2 ring-black bg-amber-50/60' : 'bg-white hover:border-black';
+            return (
+              '<button onclick="selectTeamAgent(\'' +
+              a.id +
+              '\')" class="rounded-2xl border border-[#e8e8e8] p-4 shadow-sm text-center transition ' +
+              activeCls +
+              '">' +
+              '<svg class="w-20 h-20 mx-auto -rotate-90" viewBox="0 0 72 72">' +
+              '<circle cx="36" cy="36" r="' +
+              r +
+              '" stroke="#E5E7EB" stroke-width="6" fill="none"></circle>' +
+              '<circle cx="36" cy="36" r="' +
+              r +
+              '" stroke="' +
+              stroke +
+              '" stroke-width="6" stroke-linecap="round" fill="none" stroke-dasharray="' +
+              c.toFixed(1) +
+              '" stroke-dashoffset="' +
+              dash.toFixed(1) +
+              '"></circle></svg>' +
+              '<div class="-mt-12 mb-7 font-display text-sm font-extrabold text-black">' +
+              a.compliancePct +
+              '%</div>' +
+              '<div class="font-bold text-sm text-black">' +
+              a.name +
+              '</div><div class="text-[11px] text-neutral-500 mb-2">' +
+              a.role +
+              '</div><div class="flex justify-center gap-2 text-[11px] font-bold">' +
+              '<span class="text-emerald-700">✓ ' +
+              a.dentro +
+              '</span><span class="text-red-600">✕ ' +
+              a.fuera +
+              '</span><span class="text-sky-600">◷ ' +
+              a.enCurso +
+              '</span></div></button>'
+            );
+          })
+          .join('');
+        document.getElementById('agentRingsGrid').innerHTML = cards;
+
+        const clearBtn = document.getElementById('clearAgentFilterBtn');
+        clearBtn.classList.toggle('hidden', !selectedAgentId);
+
+        const nameById = {};
+        insightsData.insights.agentScorecards.forEach((a) => (nameById[a.id] = a.name));
+
+        const drillRows = (insightsData.tickets || []).filter((t) => {
+          if (t.sla.status === 'EXCLUDED') return false;
+          return !selectedAgentId || t.assigneeId === selectedAgentId;
+        });
+        document.getElementById('drillTitle').textContent = selectedAgentId
+          ? 'Tickets de ' + (nameById[selectedAgentId] || selectedAgentId)
+          : 'Tickets del Equipo (Todos)';
+        document.getElementById('drillCount').textContent = drillRows.length + ' tickets';
+        document.getElementById('drillBody').innerHTML = drillRows
+          .map(
+            (t) =>
+              '<tr class="hover:bg-[#faf8f3]">' +
+              '<td class="px-4 py-3 font-extrabold text-black whitespace-nowrap">' +
+              t.code +
+              '</td>' +
+              '<td class="px-4 py-3 text-xs font-bold text-neutral-700 whitespace-nowrap">' +
+              t.assigneeName +
+              '</td>' +
+              '<td class="px-4 py-3"><div class="font-bold text-neutral-900">' +
+              t.category +
+              '</div><div class="text-xs text-neutral-500">' +
+              t.description.slice(0, 72) +
+              '</div></td>' +
+              '<td class="px-4 py-3 text-xs font-bold text-indigo-700 whitespace-nowrap">' +
+              (t.sla.policy ? t.sla.policy.code + ' (' + NovaHelpdesk.formatMinutes(t.sla.limitMinutes) + ')' : 'Sin política') +
+              '</td>' +
+              '<td class="px-4 py-3 whitespace-nowrap">' +
+              NovaHelpdesk.stageBadgeHtml(t.stage) +
+              '</td>' +
+              '<td class="px-4 py-3 whitespace-nowrap">' +
+              NovaHelpdesk.slaBadgeHtml(t.sla) +
+              '</td></tr>'
+          )
+          .join('');
+
+        document.getElementById('guardScheduleList').innerHTML = Object.entries(insightsData.onCallSchedule)
+          .map(
+            ([d, g]) =>
+              '<div class="rounded-xl bg-[#faf8f3] border border-[#ece6d3] p-3">' +
+              '<div class="font-extrabold text-black mb-1">' +
+              d +
+              '</div><div><strong>Titular:</strong> ' +
+              (nameById[g.titular] || g.titular) +
+              '</div><div class="text-neutral-500"><strong>Apoyo:</strong> ' +
+              (g.apoyo || []).map((id) => nameById[id] || id).join(', ') +
+              '</div></div>'
+          )
+          .join('');
+      }
+
+      function switchInsightsTab(tab) {
+        const isDash = tab === 'dash';
+        document.getElementById('viewDash').classList.toggle('hidden', !isDash);
+        document.getElementById('viewTeam').classList.toggle('hidden', isDash);
+        document.getElementById('tabDash').className =
+          'px-4 py-1.5 rounded-full text-xs ' +
+          (isDash ? 'font-extrabold bg-amber-400 text-black' : 'font-bold text-neutral-300 hover:text-white');
+        document.getElementById('tabTeam').className =
+          'px-4 py-1.5 rounded-full text-xs ' +
+          (!isDash ? 'font-extrabold bg-amber-400 text-black' : 'font-bold text-neutral-300 hover:text-white');
+      }
+
+      function openPolicyModal() {
+        document.getElementById('policyEditorList').innerHTML = insightsData.policies
+          .map(
+            (p) =>
+              '<div class="flex items-center justify-between gap-3 p-2.5 rounded-xl border border-neutral-200 bg-[#faf8f3]">' +
+              '<div class="text-xs"><strong class="text-indigo-700">' +
+              p.code +
+              '</strong> · ' +
+              p.label +
+              '</div>' +
+              '<div class="flex items-center gap-1.5">' +
+              '<input id="pol_' +
+              p.code +
+              '" type="number" min="1" value="' +
+              p.limitMinutes +
+              '" class="w-20 rounded-lg border border-neutral-300 px-2 py-1 text-xs font-mono bg-white" />' +
+              '<span class="text-[11px] text-neutral-500">min</span>' +
+              '<button onclick="savePolicy(\'' +
+              p.code +
+              '\')" class="px-2.5 py-1 rounded-lg bg-black text-amber-400 text-xs font-bold hover:bg-neutral-800">Guardar</button>' +
+              '</div></div>'
+          )
+          .join('');
+        document.getElementById('policyModal').classList.remove('hidden');
+      }
+
+      function closePolicyModal() {
+        document.getElementById('policyModal').classList.add('hidden');
+      }
+
+      function savePolicy(code) {
+        const val = Number(document.getElementById('pol_' + code).value);
+        google.script.run
+          .withSuccessHandler((res) => {
+            if (res.ok) {
+              loadInsights();
+              closePolicyModal();
+            }
+          })
+          .updateSlaPolicyOverride(code, val);
+      }
+
+      loadInsights();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Portal Tiendas L1 · NovaRetail Helpdesk</title>
+    <?!= include('SlaEngineClient'); ?>
+  </head>
+  <body class="studio-canvas text-neutral-900 min-h-screen">
+    <div id="topNavRoot"></div>
+
+    <main id="shellContainer" class="max-w-2xl mx-auto px-4 py-8 transition-all duration-200">
+      <div class="studio-card rounded-2xl overflow-hidden">
+        <!-- Signature 8px Top Accent Bar -->
+        <div class="top-accent-bar"></div>
+
+        <div class="p-6 sm:p-8">
+          <!-- Header -->
+          <div class="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-[#ece6d3]">
+            <div>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-300 mb-2">
+                <i class="fa-solid fa-store"></i> Portal de Tiendas · Nivel 1
+              </span>
+              <h1 class="font-display text-2xl font-extrabold text-black tracking-tight">
+                Soporte Técnico para Tiendas
+              </h1>
+              <p class="text-sm text-neutral-600 mt-1">
+                Registra incidentes operativos con trazabilidad inmediata, enrutamiento automático y control SLA.
+              </p>
+            </div>
+            <button
+              id="btnTest2fa"
+              onclick="openAuthModal()"
+              class="px-3 py-1.5 rounded-xl border-2 border-neutral-900 bg-white text-xs font-bold text-neutral-900 hover:bg-neutral-100 transition"
+            >
+              <i class="fa-solid fa-key text-amber-600 mr-1"></i> Login + 2FA
+            </button>
+          </div>
+
+          <!-- Segmented Tabs -->
+          <div class="mt-5 mb-6 flex items-center justify-between flex-wrap gap-3">
+            <div class="inline-flex p-1 rounded-xl bg-[#f4f1ea] border border-[#e5dec9]">
+              <button
+                id="tabCreateBtn"
+                onclick="switchTab('create')"
+                class="px-4 py-2 rounded-lg text-sm font-bold bg-[#0a0a0a] text-white shadow-sm transition"
+              >
+                <i class="fa-solid fa-plus mr-1.5 text-amber-400"></i>Crear Ticket
+              </button>
+              <button
+                id="tabListBtn"
+                onclick="switchTab('list')"
+                class="px-4 py-2 rounded-lg text-sm font-semibold text-neutral-600 hover:text-black transition"
+              >
+                <i class="fa-solid fa-list-check mr-1.5"></i>Mis Tickets
+              </button>
+            </div>
+
+            <details class="text-xs text-neutral-600">
+              <summary class="cursor-pointer font-bold text-indigo-700 hover:underline">
+                <i class="fa-solid fa-circle-info mr-1"></i>Guía rápida de reporte
+              </summary>
+              <div class="mt-2 p-3 rounded-xl bg-amber-50/70 border border-amber-200 max-w-md text-neutral-700">
+                1) Selecciona tu tienda y caja para auto-completar el ID remoto.<br />
+                2) Pega una captura directo con <strong>Ctrl+V</strong>.<br />
+                3) Cada envío usa un UUID único para evitar tickets duplicados.
+              </div>
+            </details>
+          </div>
+
+          <!-- Alert Container -->
+          <div id="alertBox" class="hidden mb-5 rounded-xl p-4 text-sm"></div>
+
+          <!-- TAB 1: CREATE L1 TICKET -->
+          <form id="l1Form" class="space-y-5" onsubmit="handleL1Submit(event)">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wide text-neutral-700 mb-1.5">
+                  Tienda *
+                </label>
+                <select
+                  id="storeCode"
+                  required
+                  onchange="autofillRemoteId()"
+                  class="w-full rounded-xl border border-neutral-300 px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-amber-400 focus:border-black"
+                ></select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wide text-neutral-700 mb-1.5">
+                  Caja afectada
+                </label>
+                <select
+                  id="registerBox"
+                  onchange="autofillRemoteId()"
+                  class="w-full rounded-xl border border-neutral-300 px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-amber-400 focus:border-black"
+                >
+                  <option value="1">Caja 1</option>
+                  <option value="2">Caja 2</option>
+                  <option value="3">Caja 3</option>
+                  <option value="4">Caja 4</option>
+                  <option value="Oficina">Oficina / Backoffice</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wide text-neutral-700 mb-1.5">
+                  Coordinador *
+                </label>
+                <input
+                  id="coordinatorName"
+                  type="text"
+                  required
+                  placeholder="Ej. Laura Gómez"
+                  class="w-full rounded-xl border border-neutral-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-amber-400 focus:border-black"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wide text-neutral-700 mb-1.5">
+                  Teléfono *
+                </label>
+                <input
+                  id="phone"
+                  type="tel"
+                  required
+                  placeholder="04141234567"
+                  pattern="^0\d{10}$"
+                  class="w-full rounded-xl border border-neutral-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-amber-400 focus:border-black"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wide text-neutral-700 mb-1.5">
+                  ID Remoto (Auto)
+                </label>
+                <input
+                  id="remoteDesktopId"
+                  type="text"
+                  placeholder="Auto-completado"
+                  class="w-full rounded-xl border border-neutral-300 px-3.5 py-2.5 text-sm bg-[#faf8f3] font-mono"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wide text-neutral-700 mb-1.5">
+                Tipo de Soporte *
+              </label>
+              <select
+                id="supportType"
+                required
+                onchange="renderConditionalFields()"
+                class="w-full rounded-xl border border-neutral-300 px-3.5 py-2.5 text-sm font-semibold bg-white focus:ring-2 focus:ring-amber-400 focus:border-black"
+              ></select>
+            </div>
+
+            <!-- Dynamic Conditional Sub-forms -->
+            <div id="conditionalArea" class="hidden rounded-xl bg-[#faf8f3] border border-[#e5dec9] p-4 space-y-3"></div>
+
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wide text-neutral-700 mb-1.5">
+                Descripción detallada *
+              </label>
+              <textarea
+                id="description"
+                rows="3"
+                required
+                minlength="10"
+                placeholder="Describe qué ocurrió, mensaje de error exacto y pasos ya intentados..."
+                class="w-full rounded-xl border border-neutral-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-amber-400 focus:border-black"
+              ></textarea>
+            </div>
+
+            <!-- Evidence Upload & Ctrl+V Paste -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="block text-xs font-bold uppercase tracking-wide text-neutral-700">
+                  Evidencia Fotográfica <span id="evidenceReqLabel" class="text-red-600">*</span>
+                </label>
+                <span class="text-xs text-neutral-500">
+                  <i class="fa-regular fa-clipboard mr-1"></i>Pega con <kbd class="px-1.5 py-0.5 bg-neutral-100 border border-neutral-300 rounded text-[11px] font-mono">Ctrl+V</kbd>
+                </span>
+              </div>
+              <div class="rounded-xl border-2 border-dashed border-neutral-300 hover:border-black bg-[#faf8f3] p-4 text-center transition">
+                <input id="evidenceInput" type="file" accept="image/*" multiple class="hidden" onchange="handleFilesSelected(this.files)" />
+                <button
+                  type="button"
+                  onclick="document.getElementById('evidenceInput').click()"
+                  class="px-3.5 py-1.5 rounded-lg bg-white border border-neutral-300 text-xs font-bold text-neutral-800 hover:bg-neutral-100"
+                >
+                  <i class="fa-solid fa-camera mr-1.5 text-indigo-600"></i>Subir fotos
+                </button>
+                <button
+                  type="button"
+                  onclick="attachSampleEvidence()"
+                  class="ml-2 px-3.5 py-1.5 rounded-lg bg-amber-100 border border-amber-300 text-xs font-bold text-amber-900 hover:bg-amber-200"
+                >
+                  <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Evidencia demo
+                </button>
+                <div id="previewStrip" class="flex flex-wrap justify-center gap-2.5 mt-3"></div>
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-[#ece6d3] flex flex-wrap items-center justify-between gap-3">
+              <div class="text-xs text-neutral-500">
+                <i class="fa-solid fa-shield-check text-emerald-600 mr-1"></i>
+                Idempotencia activa (sin duplicados)
+              </div>
+              <button
+                id="submitL1Btn"
+                type="submit"
+                class="btn-neo px-6 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-display font-extrabold text-sm cursor-pointer"
+              >
+                <i class="fa-solid fa-paper-plane mr-2"></i>Enviar Ticket de Soporte
+              </button>
+            </div>
+          </form>
+
+          <!-- TAB 2: MY TICKETS -->
+          <section id="l1TicketsSection" class="hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <select
+                  id="filterStore"
+                  onchange="loadL1Tickets()"
+                  class="rounded-xl border border-neutral-300 px-3 py-2 text-sm bg-white"
+                >
+                  <option value="">Todas las tiendas</option>
+                </select>
+                <input
+                  id="searchTickets"
+                  type="text"
+                  oninput="renderL1Table()"
+                  placeholder="Buscar por código, categoría o descripción..."
+                  class="rounded-xl border border-neutral-300 px-3 py-2 text-sm w-64 bg-white"
+                />
+              </div>
+              <span id="ticketsCounter" class="text-xs font-bold text-neutral-500"></span>
+            </div>
+
+            <div class="overflow-x-auto rounded-xl border border-[#ece6d3]">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-[#faf8f3] text-xs uppercase text-neutral-600 border-b border-[#ece6d3]">
+                  <tr>
+                    <th class="px-4 py-3">Código</th>
+                    <th class="px-4 py-3">Tienda</th>
+                    <th class="px-4 py-3">Categoría / Equipo</th>
+                    <th class="px-4 py-3">Estado</th>
+                    <th class="px-4 py-3">SLA</th>
+                    <th class="px-4 py-3">Responsable</th>
+                    <th class="px-4 py-3 text-center">Adjunto</th>
+                  </tr>
+                </thead>
+                <tbody id="l1TicketsBody" class="divide-y divide-neutral-100 bg-white"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <!-- Evidence Image Modal -->
+    <div id="imgModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl border border-neutral-200">
+        <div class="flex items-center justify-between mb-3">
+          <h3 id="imgModalTitle" class="font-display text-base font-bold">Evidencia Adjunta</h3>
+          <button onclick="document.getElementById('imgModal').classList.add('hidden')" class="text-neutral-400 hover:text-black">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <img id="imgModalSrc" src="" alt="Evidencia" class="w-full rounded-xl border border-neutral-200" />
+      </div>
+    </div>
+
+    <!-- 2FA Auth Demo Modal -->
+    <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-neutral-200">
+        <div class="top-accent-bar"></div>
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-display text-lg font-bold">Autenticación + 2FA OTP</h3>
+            <button onclick="closeAuthModal()" class="text-neutral-400 hover:text-black">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+          <p class="text-xs text-neutral-500 mb-4">
+            Flujo de autenticación en dos pasos: usa <code class="px-1.5 py-0.5 bg-neutral-100 rounded font-bold">admin</code> para activar el campo OTP de 6 dígitos dinámico.
+          </p>
+          <div id="authMsg" class="hidden mb-3 rounded-lg p-2.5 text-xs"></div>
+          <div class="space-y-3">
+            <input id="authUser" type="text" value="admin" placeholder="Usuario" class="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm" />
+            <input id="authPass" type="password" value="demo1234" placeholder="Contraseña" class="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm" />
+            <div id="otpWrap" class="hidden">
+              <label class="block text-xs font-bold text-indigo-700 mb-1">Código OTP (6 dígitos)</label>
+              <input id="authOtp" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="123456" class="w-full rounded-xl border-2 border-indigo-500 px-3 py-2 text-sm tracking-widest font-mono" />
+            </div>
+            <button onclick="submitAuthDemo()" class="btn-neo w-full py-2.5 rounded-xl bg-amber-400 text-black font-extrabold text-sm">
+              Verificar Acceso
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let bootstrap = null;
+      let evidenceImages = [];
+      let l1Tickets = [];
+      let currentRequestId = NovaHelpdesk.generateRequestId();
+
+      document.getElementById('topNavRoot').innerHTML = NovaHelpdesk.renderTopNav('l1');
+
+      window.addEventListener('paste', async (e) => {
+        const items = (e.clipboardData || {}).items || [];
+        for (const item of items) {
+          if (item.type && item.type.startsWith('image/')) {
+            const file = item.getAsFile();
+            if (file) {
+              const dataUrl = await NovaHelpdesk.fileToResizedDataUrl(file, 900);
+              evidenceImages.push(dataUrl);
+              renderPreviews();
+            }
+          }
+        }
+      });
+
+      function initL1() {
+        google.script.run
+          .withSuccessHandler((data) => {
+            bootstrap = data;
+            const storeSel = document.getElementById('storeCode');
+            const filterSel = document.getElementById('filterStore');
+            storeSel.innerHTML = data.stores
+              .map((s) => '<option value="' + s.code + '">' + s.code + ' · ' + s.name + '</option>')
+              .join('');
+            filterSel.innerHTML =
+              '<option value="">Todas las tiendas</option>' +
+              data.stores
+                .map((s) => '<option value="' + s.code + '">' + s.code + ' · ' + s.name + '</option>')
+                .join('');
+            document.getElementById('supportType').innerHTML = data.l1SupportTypes
+              .map((t) => '<option value="' + t + '">' + t + '</option>')
+              .join('');
+            autofillRemoteId();
+            renderConditionalFields();
+          })
+          .getPortalBootstrapData();
+      }
+
+      function autofillRemoteId() {
+        if (!bootstrap) return;
+        const key = document.getElementById('storeCode').value + ':' + document.getElementById('registerBox').value;
+        document.getElementById('remoteDesktopId').value = bootstrap.remoteIdCache[key] || '';
+      }
+
+      function renderConditionalFields() {
+        const type = document.getElementById('supportType').value;
+        const area = document.getElementById('conditionalArea');
+        document.getElementById('evidenceReqLabel').textContent = type === 'Solicitud de Compra' ? '(Opcional)' : '*';
+
+        if (type === 'Infraestructura de Tienda') {
+          area.classList.remove('hidden');
+          area.innerHTML =
+            '<div class="text-xs font-extrabold text-black uppercase">Detalles de Infraestructura</div>' +
+            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+            '<select id="infraIssue" class="rounded-lg border border-neutral-300 px-3 py-2 text-sm bg-white">' +
+            '<option value="Eléctrico / Iluminación">Eléctrico / Iluminación</option>' +
+            '<option value="Aire Acondicionado / Climatización">Aire Acondicionado / Climatización</option>' +
+            '<option value="Mobiliario / Vitrinas">Mobiliario / Vitrinas</option>' +
+            '<option value="Plomería / Filtraciones">Plomería / Filtraciones</option></select>' +
+            '<select id="infraPriority" class="rounded-lg border border-neutral-300 px-3 py-2 text-sm bg-white">' +
+            bootstrap.infraPriorities.map((p) => '<option value="' + p + '">' + p + '</option>').join('') +
+            '</select></div>';
+        } else if (type === 'Periféricos de Caja') {
+          area.classList.remove('hidden');
+          const items = ['Lector de Barras', 'Hub USB', 'Mouse', 'Teclado', 'Router', 'Impresora Térmica', 'Impresora Fiscal'];
+          area.innerHTML =
+            '<div class="text-xs font-extrabold text-black uppercase">Selecciona periféricos afectados *</div>' +
+            '<div class="flex flex-wrap gap-2">' +
+            items
+              .map(
+                (i) =>
+                  '<label class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white rounded-lg border border-neutral-300 text-xs font-semibold cursor-pointer">' +
+                  '<input type="checkbox" name="peripherals" value="' +
+                  i +
+                  '" class="rounded text-indigo-600" />' +
+                  i +
+                  '</label>'
+              )
+              .join('') +
+            '</div>';
+        } else if (type === 'Cancelación / Reembolso de Cuotas') {
+          area.classList.remove('hidden');
+          area.innerHTML =
+            '<div class="text-xs font-extrabold text-black uppercase">Datos de Cancelación / Reembolso</div>' +
+            '<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">' +
+            '<input id="refundClientName" placeholder="Nombre del cliente *" class="rounded-lg border border-neutral-300 px-3 py-2 text-sm bg-white" />' +
+            '<input id="refundOrderNumber" placeholder="N° de orden *" class="rounded-lg border border-neutral-300 px-3 py-2 text-sm bg-white" />' +
+            '<select id="refundPaid" class="rounded-lg border border-neutral-300 px-3 py-2 text-sm bg-white">' +
+            '<option value="No">¿Cuota pagada? No</option><option value="Si">¿Cuota pagada? Sí (Reembolso)</option></select>' +
+            '</div>' +
+            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+            '<input id="refundAmount" type="number" step="0.01" placeholder="Monto USD (si aplica)" class="rounded-lg border border-neutral-300 px-3 py-2 text-sm bg-white" />' +
+            '<input id="refundAccount" placeholder="N° Cuenta / Pago Móvil (obligatorio > $30)" class="rounded-lg border border-neutral-300 px-3 py-2 text-sm bg-white" />' +
+            '</div>';
+        } else if (type === 'Solicitud de Compra') {
+          area.classList.remove('hidden');
+          area.innerHTML =
+            '<div class="text-xs font-extrabold text-black uppercase">Datos de Solicitud de Compra</div>' +
+            '<input id="requesterRole" placeholder="Cargo del solicitante *" class="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm bg-white" />';
+        } else {
+          area.classList.add('hidden');
+          area.innerHTML = '';
+        }
+      }
+
+      async function handleFilesSelected(files) {
+        for (const f of Array.from(files || [])) {
+          const dataUrl = await NovaHelpdesk.fileToResizedDataUrl(f, 900);
+          evidenceImages.push(dataUrl);
+        }
+        renderPreviews();
+      }
+
+      function attachSampleEvidence() {
+        const c = document.createElement('canvas');
+        c.width = 280;
+        c.height = 160;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#FEF3C7';
+        ctx.fillRect(0, 0, 280, 160);
+        ctx.strokeStyle = '#0A0A0A';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(8, 8, 264, 144);
+        ctx.fillStyle = '#0A0A0A';
+        ctx.font = 'bold 15px sans-serif';
+        ctx.fillText('NovaRetail · Evidencia POS', 34, 72);
+        ctx.fillStyle = '#4F46E5';
+        ctx.font = 'bold 12px monospace';
+        ctx.fillText('Captura demo · ' + new Date().toLocaleTimeString(), 44, 102);
+        evidenceImages.push(c.toDataURL('image/jpeg', 0.8));
+        renderPreviews();
+      }
+
+      function removeEvidence(idx) {
+        evidenceImages.splice(idx, 1);
+        renderPreviews();
+      }
+
+      function renderPreviews() {
+        const strip = document.getElementById('previewStrip');
+        strip.innerHTML = evidenceImages
+          .map(
+            (src, idx) =>
+              '<div class="relative"><img src="' +
+              src +
+              '" class="h-16 w-24 object-cover rounded-lg border-2 border-neutral-900" />' +
+              '<button type="button" onclick="removeEvidence(' +
+              idx +
+              ')" class="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-red-600 text-white text-[10px] font-bold">×</button></div>'
+          )
+          .join('');
+      }
+
+      function showAlert(kind, html) {
+        const box = document.getElementById('alertBox');
+        box.className =
+          'mb-5 rounded-xl p-4 text-sm border ' +
+          (kind === 'success'
+            ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+            : 'bg-red-50 border-red-300 text-red-900');
+        box.innerHTML = html;
+      }
+
+      function handleL1Submit(ev) {
+        ev.preventDefault();
+        const type = document.getElementById('supportType').value;
+        const peripherals = Array.from(document.querySelectorAll('input[name="peripherals"]:checked')).map((el) => el.value);
+
+        const payload = {
+          clientRequestId: currentRequestId,
+          storeCode: document.getElementById('storeCode').value,
+          registerBox: document.getElementById('registerBox').value,
+          coordinatorName: document.getElementById('coordinatorName').value,
+          phone: document.getElementById('phone').value,
+          remoteDesktopId: document.getElementById('remoteDesktopId').value,
+          supportType: type,
+          description: document.getElementById('description').value,
+          evidenceImages: evidenceImages,
+          infraIssue: (document.getElementById('infraIssue') || {}).value || '',
+          infraPriority: (document.getElementById('infraPriority') || {}).value || '',
+          peripherals: peripherals,
+          refundClientName: (document.getElementById('refundClientName') || {}).value || '',
+          refundOrderNumber: (document.getElementById('refundOrderNumber') || {}).value || '',
+          refundPaid: (document.getElementById('refundPaid') || {}).value || 'No',
+          refundAmount: (document.getElementById('refundAmount') || {}).value || 0,
+          refundAccount: (document.getElementById('refundAccount') || {}).value || '',
+          requesterRole: (document.getElementById('requesterRole') || {}).value || ''
+        };
+
+        google.script.run
+          .withSuccessHandler((res) => {
+            if (!res.ok) {
+              showAlert('error', '<strong>Corrige estos campos:</strong><ul class="list-disc pl-5 mt-1">' + res.errors.map((e) => '<li>' + e + '</li>').join('') + '</ul>');
+              return;
+            }
+            showAlert(
+              'success',
+              '<strong>✅ Ticket ' +
+                res.ticket.code +
+                ' registrado.</strong><br/>Equipo asignado: <strong>' +
+                res.routing.team +
+                '</strong> · Prioridad: <strong>' +
+                res.routing.priority +
+                '</strong> · Etiqueta SLA: <code>' +
+                res.routing.defaultTag +
+                '</code>.'
+            );
+            document.getElementById('l1Form').reset();
+            evidenceImages = [];
+            renderPreviews();
+            currentRequestId = NovaHelpdesk.generateRequestId();
+            autofillRemoteId();
+            renderConditionalFields();
+          })
+          .submitL1Ticket(payload);
+      }
+
+      function switchTab(tab) {
+        const shell = document.getElementById('shellContainer');
+        const isCreate = tab === 'create';
+        document.getElementById('l1Form').classList.toggle('hidden', !isCreate);
+        document.getElementById('l1TicketsSection').classList.toggle('hidden', isCreate);
+        shell.className = (isCreate ? 'max-w-2xl' : 'max-w-6xl') + ' mx-auto px-4 py-8 transition-all duration-200';
+        document.getElementById('tabCreateBtn').className =
+          'px-4 py-2 rounded-lg text-sm font-bold transition ' +
+          (isCreate ? 'bg-[#0a0a0a] text-white shadow-sm' : 'text-neutral-600 hover:text-black');
+        document.getElementById('tabListBtn').className =
+          'px-4 py-2 rounded-lg text-sm font-bold transition ' +
+          (!isCreate ? 'bg-[#0a0a0a] text-white shadow-sm' : 'text-neutral-600 hover:text-black');
+        if (!isCreate) loadL1Tickets();
+      }
+
+      function loadL1Tickets() {
+        const store = document.getElementById('filterStore').value || null;
+        google.script.run
+          .withSuccessHandler((rows) => {
+            l1Tickets = rows || [];
+            renderL1Table();
+          })
+          .getPortalTickets('L1', store);
+      }
+
+      function viewTicketAttachment(code) {
+        const t = l1Tickets.find((r) => r.code === code);
+        if (!t || !t.evidencePreview) return;
+        document.getElementById('imgModalTitle').textContent = 'Evidencia · ' + code;
+        document.getElementById('imgModalSrc').src = t.evidencePreview;
+        document.getElementById('imgModal').classList.remove('hidden');
+      }
+
+      function renderL1Table() {
+        const q = (document.getElementById('searchTickets').value || '').toLowerCase();
+        const filtered = l1Tickets.filter((t) => {
+          return (
+            !q ||
+            t.code.toLowerCase().includes(q) ||
+            t.category.toLowerCase().includes(q) ||
+            t.description.toLowerCase().includes(q) ||
+            (t.storeName || '').toLowerCase().includes(q)
+          );
+        });
+        document.getElementById('ticketsCounter').textContent = filtered.length + ' tickets';
+        document.getElementById('l1TicketsBody').innerHTML = filtered
+          .map((t) => {
+            const attachBtn = t.evidencePreview
+              ? '<button onclick="viewTicketAttachment(\'' +
+                t.code +
+                '\')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold"><i class="fa-regular fa-image mr-1"></i>Ver</button>'
+              : '<span class="text-xs text-neutral-400">—</span>';
+            return (
+              '<tr class="hover:bg-[#faf8f3]">' +
+              '<td class="px-4 py-3 font-extrabold text-black whitespace-nowrap">' +
+              t.code +
+              '</td>' +
+              '<td class="px-4 py-3 whitespace-nowrap"><span class="font-bold">' +
+              (t.storeCode || '-') +
+              '</span> · ' +
+              (t.storeName || '') +
+              '</td>' +
+              '<td class="px-4 py-3"><div class="font-bold text-neutral-900">' +
+              t.category +
+              '</div><div class="text-xs text-neutral-500">' +
+              t.team +
+              ' · ' +
+              t.description.slice(0, 68) +
+              '</div></td>' +
+              '<td class="px-4 py-3 whitespace-nowrap">' +
+              NovaHelpdesk.stageBadgeHtml(t.stage) +
+              '</td>' +
+              '<td class="px-4 py-3 whitespace-nowrap">' +
+              NovaHelpdesk.slaBadgeHtml(t.sla) +
+              '</td>' +
+              '<td class="px-4 py-3 text-neutral-700 whitespace-nowrap">' +
+              t.assigneeName +
+              '</td>' +
+              '<td class="px-4 py-3 text-center whitespace-nowrap">' +
+              attachBtn +
+              '</td></tr>'
+            );
+          })
+          .join('');
+      }
+
+      function openAuthModal() {
+        document.getElementById('authModal').classList.remove('hidden');
+      }
+      function closeAuthModal() {
+        document.getElementById('authModal').classList.add('hidden');
+      }
+      function submitAuthDemo() {
+        google.script.run
+          .withSuccessHandler((res) => {
+            const box = document.getElementById('authMsg');
+            box.classList.remove('hidden');
+            if (res.needOtp) {
+              document.getElementById('otpWrap').classList.remove('hidden');
+              box.className = 'mb-3 rounded-lg p-2.5 text-xs bg-amber-50 border border-amber-200 text-amber-900';
+              box.textContent = res.error || res.message;
+              return;
+            }
+            if (!res.ok) {
+              box.className = 'mb-3 rounded-lg p-2.5 text-xs bg-red-50 border border-red-200 text-red-900';
+              box.textContent = res.error;
+              return;
+            }
+            box.className = 'mb-3 rounded-lg p-2.5 text-xs bg-emerald-50 border border-emerald-200 text-emerald-900';
+            box.textContent = '✅ Sesión verificada: ' + res.session.displayName + ' (' + res.session.role + ')';
+          })
+          .authenticatePortalUser({
+            username: document.getElementById('authUser').value,
+            password: document.getElementById('authPass').value,
+            otpCode: document.getElementById('authOtp').value
+          });
+      }
+
+      initL1();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mi SLA y Calendario · NovaRetail Helpdesk</title>
+    <?!= include('SlaEngineClient'); ?>
+  </head>
+  <body class="sla-canvas text-neutral-900 min-h-screen">
+    <div id="topNavRoot"></div>
+
+    <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+      <!-- Sticky Sub-Header with Pill Tabs & Date Presets -->
+      <div class="bg-white rounded-2xl border border-[#e8e8e8] p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-300 mb-1">
+            <i class="fa-solid fa-stopwatch"></i> Control Personal · UTC-4 + Guardias
+          </span>
+          <h1 class="font-display text-2xl font-extrabold text-black tracking-tight">Mi SLA y Calendario</h1>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <select id="agentSelect" onchange="loadSlaBundle()" class="rounded-xl border border-neutral-300 px-3 py-2 text-sm font-bold bg-white"></select>
+          <div class="inline-flex p-1 rounded-full bg-[#f5f5f2] border border-neutral-200 text-xs">
+            <button id="rngMonth" onclick="setDateRange('month')" class="px-3 py-1 rounded-full font-bold bg-black text-white">Este mes</button>
+            <button id="rng7" onclick="setDateRange('7d')" class="px-3 py-1 rounded-full font-semibold text-neutral-600">Últimos 7 días</button>
+            <button id="rng3" onclick="setDateRange('3d')" class="px-3 py-1 rounded-full font-semibold text-neutral-600">Últimos 3 días</button>
+          </div>
+          <div class="inline-flex p-1 rounded-full bg-[#f5f5f2] border border-neutral-200">
+            <button id="pillSla" onclick="switchSlaView('sla')" class="px-4 py-1.5 rounded-full text-xs font-extrabold bg-amber-400 text-black border border-black">SLA</button>
+            <button id="pillCal" onclick="switchSlaView('calendar')" class="px-4 py-1.5 rounded-full text-xs font-bold text-neutral-600">Calendario</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW A: SLA TRACKING -->
+      <section id="slaView" class="space-y-5">
+        <!-- 6 Clickable KPI Filter Cards -->
+        <div id="kpiGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <!-- Donut Chart -->
+          <div class="bg-white rounded-2xl border border-[#e8e8e8] p-5 shadow-sm">
+            <h2 class="font-display text-xs font-extrabold text-neutral-600 uppercase tracking-wider mb-3">
+              Distribución SLA
+            </h2>
+            <div class="h-56 flex items-center justify-center">
+              <canvas id="slaDonutChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Rules & Guard Info -->
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-[#e8e8e8] p-5 shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h2 class="font-display text-xs font-extrabold text-neutral-600 uppercase tracking-wider">
+                  Reglas del Motor de SLA (Horario Laboral + Guardias)
+                </h2>
+                <label class="inline-flex items-center gap-2 text-xs font-extrabold text-amber-950 bg-amber-100 border border-amber-300 px-3 py-1.5 rounded-full cursor-pointer">
+                  <input id="atRiskOnly" type="checkbox" onchange="renderSlaTable()" class="rounded text-amber-600" />
+                  Solo «En Riesgo» (≥80%)
+                </label>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs mb-4">
+                <div class="rounded-xl bg-[#faf8f3] border border-[#ece6d3] p-3">
+                  <div class="font-extrabold text-black mb-1"><i class="fa-regular fa-clock mr-1 text-indigo-600"></i>Horario Regular</div>
+                  Lunes a Viernes <strong>08:00–17:00</strong> siempre cuenta.
+                </div>
+                <div class="rounded-xl bg-[#faf8f3] border border-[#ece6d3] p-3">
+                  <div class="font-extrabold text-black mb-1"><i class="fa-solid fa-moon mr-1 text-amber-600"></i>Extensión Guardia</div>
+                  <strong>17:00–21:00</strong> L–V y <strong>08:00–21:00</strong> S–D solo en guardia activa.
+                </div>
+                <div class="rounded-xl bg-[#faf8f3] border border-[#ece6d3] p-3">
+                  <div class="font-extrabold text-black mb-1"><i class="fa-solid fa-pause mr-1 text-rose-600"></i>Pausas Reales</div>
+                  Congela reloj en <strong>Falla Externa</strong> y en el lapso previo a reapertura.
+                </div>
+              </div>
+            </div>
+
+            <details class="rounded-xl border border-[#ece6d3] bg-[#faf8f3] p-3">
+              <summary class="text-xs font-extrabold text-neutral-800 cursor-pointer">
+                <i class="fa-solid fa-list-ol mr-1 text-indigo-600"></i>Políticas vigentes SS-1 a SS-8
+              </summary>
+              <div id="policiesAccordion" class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
+            </details>
+          </div>
+        </div>
+
+        <!-- Ticket Table -->
+        <div class="bg-white rounded-2xl border border-[#e8e8e8] shadow-sm overflow-hidden">
+          <div class="p-4 border-b border-neutral-200 flex flex-wrap items-center justify-between gap-3">
+            <h3 class="font-display text-sm font-extrabold text-black">Detalle de Tickets y Consumo SLA</h3>
+            <input
+              id="slaSearch"
+              type="text"
+              oninput="renderSlaTable()"
+              placeholder="Buscar ticket, tienda o etiqueta..."
+              class="rounded-xl border border-neutral-300 px-3 py-1.5 text-sm w-64"
+            />
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-[#faf8f3] text-xs uppercase text-neutral-600 border-b border-[#ece6d3]">
+                <tr>
+                  <th class="px-4 py-3">Ticket</th>
+                  <th class="px-4 py-3">Descripción / Origen</th>
+                  <th class="px-4 py-3">Política</th>
+                  <th class="px-4 py-3">Estado</th>
+                  <th class="px-4 py-3 w-52">Consumo SLA</th>
+                  <th class="px-4 py-3">Clasificación</th>
+                </tr>
+              </thead>
+              <tbody id="slaTableBody" class="divide-y divide-neutral-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW B: MONTHLY WORK CALENDAR -->
+      <section id="calendarView" class="hidden bg-white rounded-2xl border border-[#e8e8e8] p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="font-display text-lg font-extrabold text-black">Noviembre 2026 · Calendario de Trabajo y Guardias</h2>
+            <p class="text-xs text-neutral-500">Haz clic en cualquier día para inspeccionar tickets atendidos y guardias asignadas.</p>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs font-bold">
+            <span class="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800">Soporte</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Mejora</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Formación</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-800">Herramienta</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-7 gap-2 text-center text-xs font-extrabold text-neutral-500 uppercase mb-2">
+          <div>Lun</div><div>Mar</div><div>Mié</div><div>Jue</div><div>Vie</div><div>Sáb</div><div>Dom</div>
+        </div>
+        <div id="calendarGrid" class="grid grid-cols-7 gap-2"></div>
+      </section>
+    </main>
+
+    <!-- Day Detail Modal -->
+    <div id="dayModal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-neutral-200">
+        <div class="top-accent-bar"></div>
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-3">
+            <h3 id="dayModalTitle" class="font-display text-lg font-bold">Detalle del Día</h3>
+            <button onclick="document.getElementById('dayModal').classList.add('hidden')" class="text-neutral-400 hover:text-black">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+          <div id="dayModalBody" class="space-y-2 max-h-80 overflow-y-auto text-sm"></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let bundle = null;
+      let activeFilter = 'ALL';
+      let activeRange = 'month';
+      let donutChart = null;
+
+      document.getElementById('topNavRoot').innerHTML = NovaHelpdesk.renderTopNav('sla');
+
+      function loadSlaBundle() {
+        const sel = document.getElementById('agentSelect');
+        const agentId = sel.value || 'ALL';
+        google.script.run
+          .withSuccessHandler((data) => {
+            bundle = data;
+            if (!sel.options.length) {
+              sel.innerHTML =
+                '<option value="ALL">Todos los Especialistas</option>' +
+                data.agents.map((a) => '<option value="' + a.id + '">' + a.name + ' · ' + a.role + '</option>').join('');
+              sel.value = agentId;
+            }
+            renderPoliciesAccordion();
+            renderKpisAndChart();
+            renderSlaTable();
+            renderCalendar();
+          })
+          .getAgentSlaBundle(agentId);
+      }
+
+      function getDateScopedTickets() {
+        if (!bundle) return [];
+        const refMs = new Date(bundle.referenceNowIso).getTime();
+        const daysLimit = activeRange === '3d' ? 3 : activeRange === '7d' ? 7 : 31;
+        return bundle.tickets.filter((t) => {
+          const diffDays = (refMs - new Date(t.createdAt).getTime()) / 86400000;
+          return diffDays <= daysLimit;
+        });
+      }
+
+      function setDateRange(rng) {
+        activeRange = rng;
+        const map = { month: 'rngMonth', '7d': 'rng7', '3d': 'rng3' };
+        Object.keys(map).forEach((k) => {
+          document.getElementById(map[k]).className =
+            'px-3 py-1 rounded-full ' + (k === rng ? 'font-bold bg-black text-white' : 'font-semibold text-neutral-600');
+        });
+        renderKpisAndChart();
+        renderSlaTable();
+      }
+
+      function renderPoliciesAccordion() {
+        document.getElementById('policiesAccordion').innerHTML = bundle.policies
+          .map(
+            (p) =>
+              '<div class="bg-white rounded-lg border border-neutral-200 px-3 py-2 flex items-center justify-between">' +
+              '<div><span class="font-extrabold text-indigo-700">' +
+              p.code +
+              '</span> · ' +
+              p.label +
+              '</div><span class="font-mono font-bold text-black">' +
+              NovaHelpdesk.formatMinutes(p.limitMinutes) +
+              '</span></div>'
+          )
+          .join('');
+      }
+
+      function renderKpisAndChart() {
+        const tickets = getDateScopedTickets().filter((t) => t.sla.status !== 'EXCLUDED');
+        const counts = {
+          ALL: tickets.length,
+          DENTRO: tickets.filter((t) => t.sla.status === 'DENTRO').length,
+          FUERA: tickets.filter((t) => t.sla.status === 'FUERA').length,
+          EN_CURSO: tickets.filter((t) => t.sla.status === 'EN_CURSO').length,
+          PAUSADO: tickets.filter((t) => t.sla.status === 'PAUSADO').length,
+          SIN_POLITICA: tickets.filter((t) => t.sla.status === 'SIN_POLITICA').length
+        };
+
+        const defs = [
+          { key: 'ALL', label: 'Todos', accent: 'border-l-black', text: 'text-black' },
+          { key: 'DENTRO', label: 'Dentro de SLA', accent: 'border-l-emerald-500', text: 'text-emerald-700' },
+          { key: 'FUERA', label: 'Fuera de SLA', accent: 'border-l-red-500', text: 'text-red-700' },
+          { key: 'EN_CURSO', label: 'En curso', accent: 'border-l-sky-500', text: 'text-sky-700' },
+          { key: 'PAUSADO', label: 'Pausado', accent: 'border-l-rose-500', text: 'text-rose-700' },
+          { key: 'SIN_POLITICA', label: 'Sin política', accent: 'border-l-neutral-400', text: 'text-neutral-600' }
+        ];
+
+        document.getElementById('kpiGrid').innerHTML = defs
+          .map((d) => {
+            const selected = activeFilter === d.key ? 'ring-2 ring-black bg-amber-50/70' : 'bg-white';
+            return (
+              '<button onclick="setFilter(\'' +
+              d.key +
+              '\')" class="text-left rounded-2xl border border-[#e8e8e8] border-l-4 ' +
+              d.accent +
+              ' p-4 shadow-sm hover:shadow transition ' +
+              selected +
+              '"><div class="text-[11px] font-extrabold uppercase tracking-wide text-neutral-500">' +
+              d.label +
+              '</div><div class="font-display text-2xl font-extrabold mt-1 ' +
+              d.text +
+              '">' +
+              counts[d.key] +
+              '</div></button>'
+            );
+          })
+          .join('');
+
+        const ctx = document.getElementById('slaDonutChart');
+        if (donutChart) donutChart.destroy();
+        donutChart = new Chart(ctx, {
+          type: 'doughnut',
+          data: {
+            labels: ['Dentro de SLA', 'Fuera de SLA', 'En curso', 'Pausado', 'Sin política'],
+            datasets: [
+              {
+                data: [counts.DENTRO, counts.FUERA, counts.EN_CURSO, counts.PAUSADO, counts.SIN_POLITICA],
+                backgroundColor: ['#10B981', '#EF4444', '#0EA5E9', '#F43F5E', '#9CA3AF'],
+                borderWidth: 2
+              }
+            ]
+          },
+          options: {
+            cutout: '66%',
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } }
+          }
+        });
+      }
+
+      function setFilter(key) {
+        activeFilter = key;
+        renderKpisAndChart();
+        renderSlaTable();
+      }
+
+      function renderSlaTable() {
+        const q = (document.getElementById('slaSearch').value || '').toLowerCase();
+        const atRiskOnly = document.getElementById('atRiskOnly').checked;
+
+        const rows = getDateScopedTickets().filter((t) => {
+          if (t.sla.status === 'EXCLUDED') return false;
+          if (activeFilter !== 'ALL' && t.sla.status !== activeFilter) return false;
+          if (atRiskOnly && !t.sla.isAtRisk) return false;
+          if (q) {
+            const hay = (t.code + ' ' + t.description + ' ' + (t.storeName || '') + ' ' + (t.tags || []).join(' ')).toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        document.getElementById('slaTableBody').innerHTML = rows
+          .map((t) => {
+            const pct = Math.min(100, t.sla.percentUsed || 0);
+            const barColor =
+              t.sla.status === 'FUERA'
+                ? 'bg-red-500'
+                : t.sla.isAtRisk
+                ? 'bg-amber-500'
+                : t.sla.status === 'DENTRO'
+                ? 'bg-emerald-500'
+                : 'bg-sky-500';
+            const polText = t.sla.policy
+              ? '<span class="font-extrabold text-indigo-700">' +
+                t.sla.policy.code +
+                '</span> (' +
+                NovaHelpdesk.formatMinutes(t.sla.limitMinutes) +
+                ')'
+              : '<span class="text-neutral-400">Sin política</span>';
+
+            return (
+              '<tr class="hover:bg-[#faf8f3]">' +
+              '<td class="px-4 py-3 font-extrabold text-black whitespace-nowrap">' +
+              t.code +
+              (t.reopenCount > 0 ? ' <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-900">Reabierto</span>' : '') +
+              '</td>' +
+              '<td class="px-4 py-3"><div class="font-bold text-neutral-900">' +
+              t.description.slice(0, 75) +
+              '</div><div class="text-xs text-neutral-500">' +
+              (t.storeName || t.department) +
+              ' · ' +
+              t.category +
+              '</div></td>' +
+              '<td class="px-4 py-3 text-xs whitespace-nowrap">' +
+              polText +
+              '</td>' +
+              '<td class="px-4 py-3 whitespace-nowrap">' +
+              NovaHelpdesk.stageBadgeHtml(t.stage) +
+              '</td>' +
+              '<td class="px-4 py-3">' +
+              '<div class="flex justify-between text-[11px] font-bold text-neutral-600 mb-1"><span>' +
+              NovaHelpdesk.formatMinutes(t.sla.elapsedMinutes) +
+              '</span><span>' +
+              (t.sla.percentUsed || 0) +
+              '%</span></div>' +
+              '<div class="h-2 rounded-full bg-neutral-200 overflow-hidden"><div class="h-full ' +
+              barColor +
+              '" style="width:' +
+              pct +
+              '%"></div></div></td>' +
+              '<td class="px-4 py-3 whitespace-nowrap">' +
+              NovaHelpdesk.slaBadgeHtml(t.sla) +
+              '</td></tr>'
+            );
+          })
+          .join('');
+      }
+
+      function renderCalendar() {
+        const offset = 6;
+        const daysInMonth = 30;
+        const byDay = {};
+        bundle.tickets.forEach((t) => {
+          const d = String(t.createdAt || '').slice(0, 10);
+          byDay[d] = byDay[d] || [];
+          byDay[d].push(t);
+        });
+
+        const catColors = {
+          Soporte: 'bg-sky-100 text-sky-900',
+          Mejora: 'bg-amber-100 text-amber-900',
+          Formación: 'bg-emerald-100 text-emerald-900',
+          Herramienta: 'bg-violet-100 text-violet-900'
+        };
+
+        let cells = '';
+        for (let i = 0; i < offset; i++) {
+          cells += '<div class="min-h-[86px] rounded-xl bg-neutral-100/60 border border-dashed border-neutral-200"></div>';
+        }
+        for (let day = 1; day <= daysInMonth; day++) {
+          const dateStr = '2026-11-' + String(day).padStart(2, '0');
+          const items = byDay[dateStr] || [];
+          const guard = bundle.onCallSchedule[dateStr];
+          const badges = items
+            .slice(0, 2)
+            .map(
+              (it) =>
+                '<div class="truncate text-[10px] font-bold px-1.5 py-0.5 rounded ' +
+                (catColors[it.workCategory] || catColors.Soporte) +
+                '">' +
+                it.code +
+                ' · ' +
+                it.workCategory +
+                '</div>'
+            )
+            .join('');
+          const extra = items.length > 2 ? '<div class="text-[10px] text-neutral-400 font-bold">+' + (items.length - 2) + ' más</div>' : '';
+          const guardBadge = guard
+            ? '<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300">Guardia</span>'
+            : '';
+
+          cells +=
+            '<button onclick="openDayDetail(\'' +
+            dateStr +
+            '\')" class="text-left min-h-[86px] rounded-xl border border-[#e8e8e8] bg-white hover:border-black p-2 flex flex-col justify-between transition">' +
+            '<div class="flex items-center justify-between"><span class="text-xs font-extrabold text-neutral-800">' +
+            day +
+            '</span>' +
+            guardBadge +
+            '</div><div class="space-y-1 mt-1">' +
+            badges +
+            extra +
+            '</div></button>';
+        }
+        document.getElementById('calendarGrid').innerHTML = cells;
+      }
+
+      function openDayDetail(dateStr) {
+        const items = bundle.tickets.filter((t) => String(t.createdAt || '').slice(0, 10) === dateStr);
+        const guard = bundle.onCallSchedule[dateStr];
+        document.getElementById('dayModalTitle').textContent = 'Actividad · ' + dateStr;
+        let html = '';
+        if (guard) {
+          const tit = (bundle.agents.find((a) => a.id === guard.titular) || {}).name || guard.titular;
+          html +=
+            '<div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 mb-2"><strong>🌙 Guardia programada:</strong> Titular ' +
+            tit +
+            '</div>';
+        }
+        if (!items.length) {
+          html += '<p class="text-neutral-500 text-xs">Sin tickets registrados en esta fecha.</p>';
+        } else {
+          html += items
+            .map(
+              (t) =>
+                '<div class="p-3 rounded-xl border border-neutral-200 flex items-center justify-between gap-2">' +
+                '<div><div class="font-extrabold text-black">' +
+                t.code +
+                ' · ' +
+                t.workCategory +
+                '</div><div class="text-xs text-neutral-600">' +
+                t.description +
+                '</div></div>' +
+                NovaHelpdesk.slaBadgeHtml(t.sla) +
+                '</div>'
+            )
+            .join('');
+        }
+        document.getElementById('dayModalBody').innerHTML = html;
+        document.getElementById('dayModal').classList.remove('hidden');
+      }
+
+      function switchSlaView(mode) {
+        const isSla = mode === 'sla';
+        document.getElementById('slaView').classList.toggle('hidden', !isSla);
+        document.getElementById('calendarView').classList.toggle('hidden', isSla);
+        document.getElementById('pillSla').className =
+          'px-4 py-1.5 rounded-full text-xs ' +
+          (isSla ? 'font-extrabold bg-amber-400 text-black border border-black' : 'font-bold text-neutral-600');
+        document.getElementById('pillCal').className =
+          'px-4 py-1.5 rounded-full text-xs ' +
+          (!isSla ? 'font-extrabold bg-amber-400 text-black border border-black' : 'font-bold text-neutral-600');
+      }
+
+      loadSlaBundle();
+    </script>
+  </body>
+</html>

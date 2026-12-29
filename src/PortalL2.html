@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Portal Corporativo L2 · NovaRetail Helpdesk</title>
+    <?!= include('SlaEngineClient'); ?>
+  </head>
+  <body class="bg-gray-900 text-neutral-900 min-h-screen">
+    <div id="topNavRoot"></div>
+
+    <main id="l2Shell" class="max-w-3xl mx-auto px-4 py-8 transition-all duration-200">
+      <div class="bg-white rounded-2xl shadow-2xl border border-neutral-800/30 overflow-hidden">
+        <!-- Signature 8px Top Accent Bar -->
+        <div class="top-accent-bar"></div>
+
+        <div class="p-6 sm:p-8">
+          <div class="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-neutral-200">
+            <div>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-indigo-100 text-indigo-900 border border-indigo-200 mb-2">
+                <i class="fa-solid fa-building"></i> Portal Corporativo · Nivel 2
+              </span>
+              <h1 class="font-display text-2xl font-extrabold text-black tracking-tight">
+                Requerimientos Corporativos y ERP
+              </h1>
+              <p class="text-sm text-neutral-600 mt-1">
+                Centraliza solicitudes hacia Soluciones TI, Redes, Soporte Operativo, Desarrollo y Precios/Costos.
+              </p>
+            </div>
+            <button
+              onclick="openAccessModal()"
+              class="px-3 py-1.5 rounded-xl border-2 border-neutral-900 bg-white text-xs font-bold text-neutral-900 hover:bg-neutral-100 transition"
+            >
+              <i class="fa-solid fa-users-gear text-indigo-600 mr-1"></i> Accesos
+            </button>
+          </div>
+
+          <div class="mt-5 mb-6 inline-flex p-1 rounded-xl bg-neutral-100 border border-neutral-200">
+            <button
+              id="l2TabCreate"
+              onclick="switchL2Tab('create')"
+              class="px-4 py-2 rounded-lg text-sm font-bold bg-[#0a0a0a] text-white shadow-sm"
+            >
+              <i class="fa-solid fa-file-circle-plus mr-1.5 text-amber-400"></i>Crear Solicitud
+            </button>
+            <button
+              id="l2TabList"
+              onclick="switchL2Tab('list')"
+              class="px-4 py-2 rounded-lg text-sm font-semibold text-neutral-600 hover:text-black"
+            >
+              <i class="fa-solid fa-folder-open mr-1.5"></i>Mis Tickets
+            </button>
+          </div>
+
+          <div id="l2Alert" class="hidden mb-5 rounded-xl p-4 text-sm"></div>
+
+          <form id="l2Form" class="space-y-5" onsubmit="handleL2Submit(event)">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wide text-neutral-700 mb-1.5">Área Destino *</label>
+                <select
+                  id="targetArea"
+                  onchange="renderL2Conditionals()"
+                  class="w-full rounded-xl border border-neutral-300 px-3.5 py-2.5 text-sm font-semibold bg-white"
+                ></select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wide text-neutral-700 mb-1.5">Tipo de Requerimiento *</label>
+                <select
+                  id="requestType"
+                  onchange="renderL2Conditionals()"
+                  class="w-full rounded-xl border border-neutral-300 px-3.5 py-2.5 text-sm font-semibold bg-white"
+                ></select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wide text-neutral-700 mb-1.5">Solicitante *</label>
+                <input id="requesterName" required placeholder="Ej. Marcos Vera" class="w-full rounded-xl border border-neutral-300 px-3.5 py-2.5 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wide text-neutral-700 mb-1.5">Dirección / Gerencia *</label>
+                <select id="department" class="w-full rounded-xl border border-neutral-300 px-3.5 py-2.5 text-sm bg-white">
+                  <option value="Control de Gestión">Control de Gestión</option>
+                  <option value="Comercial">Comercial</option>
+                  <option value="Logística e Inventario">Logística e Inventario</option>
+                  <option value="Finanzas y Contabilidad">Finanzas y Contabilidad</option>
+                  <option value="Talento Humano">Talento Humano</option>
+                  <option value="Operaciones">Operaciones</option>
+                  <option value="Infraestructura">Infraestructura</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wide text-neutral-700 mb-1.5">Subcategoría especial</label>
+                <select id="subCategory" onchange="renderL2Conditionals()" class="w-full rounded-xl border border-neutral-300 px-3.5 py-2.5 text-sm bg-white">
+                  <option value="">General</option>
+                  <option value="Creación de Usuario ERP">Creación de Usuario ERP (Matriz de Permisos)</option>
+                  <option value="Punto de Reorden">Punto de Reorden / Reposición</option>
+                  <option value="Onboarding Hardware">Onboarding / Asignación de Equipo</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wide text-neutral-700 mb-1.5">Nivel de Impacto</label>
+                <select id="impactLevel" class="w-full rounded-xl border border-neutral-300 px-3.5 py-2.5 text-sm bg-white">
+                  <option value="Bajo">Bajo (operación individual)</option>
+                  <option value="Medio" selected>Medio (gerencia / varias tiendas)</option>
+                  <option value="Alto">Alto (crítico / toda la cadena)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Conditional L2 Blocks -->
+            <div id="l2ConditionalBox" class="hidden rounded-xl bg-[#faf8f3] border border-[#e5dec9] p-4 space-y-3"></div>
+
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wide text-neutral-700 mb-1.5">Detalle del Requerimiento *</label>
+              <textarea
+                id="l2Description"
+                rows="3"
+                required
+                minlength="10"
+                placeholder="Explica el objetivo, proceso afectado y resultado esperado..."
+                class="w-full rounded-xl border border-neutral-300 px-3.5 py-2.5 text-sm"
+              ></textarea>
+            </div>
+
+            <div class="pt-3 border-t border-neutral-200 flex justify-end">
+              <button
+                type="submit"
+                class="btn-neo px-6 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-display font-extrabold text-sm cursor-pointer"
+              >
+                <i class="fa-solid fa-paper-plane mr-2"></i>Enviar Solicitud Corporativa
+              </button>
+            </div>
+          </form>
+
+          <section id="l2ListSection" class="hidden space-y-4">
+            <div class="overflow-x-auto rounded-xl border border-neutral-200">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-[#faf8f3] text-xs uppercase text-neutral-600 border-b border-neutral-200">
+                  <tr>
+                    <th class="px-4 py-3">Código</th>
+                    <th class="px-4 py-3">Solicitante / Gerencia</th>
+                    <th class="px-4 py-3">Tipo / Equipo</th>
+                    <th class="px-4 py-3">Estado</th>
+                    <th class="px-4 py-3">SLA</th>
+                  </tr>
+                </thead>
+                <tbody id="l2ListBody" class="divide-y divide-neutral-100"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <!-- Admin Access Allowlist Demo Modal -->
+    <div id="accessModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-neutral-200">
+        <div class="top-accent-bar"></div>
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-display text-base font-bold">Gestión de Accesos Portal L2</h3>
+            <button onclick="document.getElementById('accessModal').classList.add('hidden')" class="text-neutral-400 hover:text-black">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+          <p class="text-xs text-neutral-500 mb-3">
+            Lista blanca dinámica de solicitantes corporativos autorizados (simulación local de <code>ScriptProperties</code>).
+          </p>
+          <div id="allowlistItems" class="space-y-2 mb-3 text-xs"></div>
+          <div class="flex gap-2">
+            <input id="newAllowUser" placeholder="nuevo.usuario@novaretail.demo" class="flex-1 rounded-lg border border-neutral-300 px-3 py-1.5 text-xs" />
+            <button onclick="addAllowUser()" class="px-3 py-1.5 rounded-lg bg-black text-white text-xs font-bold">Agregar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let l2ReqId = NovaHelpdesk.generateRequestId();
+      const ERP_MODULES = ['Ventas', 'Inventario', 'Compras', 'Contabilidad', 'POS', 'CRM', 'Facturación', 'RRHH'];
+      const demoAllowlist = ['marcos.vera@novaretail.demo', 'nadia.leon@novaretail.demo', 'camila.soto@novaretail.demo'];
+      document.getElementById('topNavRoot').innerHTML = NovaHelpdesk.renderTopNav('l2');
+
+      google.script.run
+        .withSuccessHandler((data) => {
+          document.getElementById('targetArea').innerHTML = data.l2TargetAreas
+            .map((a) => '<option value="' + a + '">' + a + '</option>')
+            .join('');
+          document.getElementById('requestType').innerHTML = data.l2RequestTypes
+            .map((t) => '<option value="' + t + '">' + t + '</option>')
+            .join('');
+          renderL2Conditionals();
+        })
+        .getPortalBootstrapData();
+
+      function renderL2Conditionals() {
+        const area = document.getElementById('targetArea').value;
+        const sub = document.getElementById('subCategory').value;
+        const box = document.getElementById('l2ConditionalBox');
+        let html = '';
+
+        if (area === 'Desarrollo de Software') {
+          html +=
+            '<div class="text-xs font-extrabold text-black uppercase">Especificación Técnica (Correo + Log Analítico)</div>' +
+            '<textarea id="devProblem" rows="2" placeholder="Problema actual *" class="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm bg-white"></textarea>' +
+            '<textarea id="devAcceptance" rows="2" placeholder="Criterios de aceptación *" class="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm bg-white"></textarea>';
+        }
+
+        if (sub === 'Creación de Usuario ERP') {
+          html +=
+            '<div class="text-xs font-extrabold text-indigo-800 uppercase mt-2">Matriz Granular de Permisos ERP</div>' +
+            '<input id="erpEmployeeName" placeholder="Nombre completo del colaborador *" class="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm bg-white mb-2" />' +
+            '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2">' +
+            ERP_MODULES.map(
+              (m) =>
+                '<div class="bg-white p-2 rounded-lg border border-neutral-200">' +
+                '<div class="text-xs font-bold text-neutral-800 mb-1">' +
+                m +
+                '</div>' +
+                '<select data-erp-mod="' +
+                m +
+                '" class="w-full text-xs border border-neutral-300 rounded px-1.5 py-1">' +
+                '<option value="Sin acceso">Sin acceso</option>' +
+                '<option value="Lectura">Lectura</option>' +
+                '<option value="Editor">Editor</option>' +
+                '<option value="Admin">Admin</option></select></div>'
+            ).join('') +
+            '</div>';
+        }
+
+        if (html) {
+          box.classList.remove('hidden');
+          box.innerHTML = html;
+        } else {
+          box.classList.add('hidden');
+          box.innerHTML = '';
+        }
+      }
+
+      function handleL2Submit(ev) {
+        ev.preventDefault();
+        const erpPermissions = {};
+        document.querySelectorAll('[data-erp-mod]').forEach((el) => {
+          erpPermissions[el.getAttribute('data-erp-mod')] = el.value;
+        });
+
+        const payload = {
+          clientRequestId: l2ReqId,
+          targetArea: document.getElementById('targetArea').value,
+          requestType: document.getElementById('requestType').value,
+          requesterName: document.getElementById('requesterName').value,
+          department: document.getElementById('department').value,
+          subCategory: document.getElementById('subCategory').value,
+          impactLevel: document.getElementById('impactLevel').value,
+          description: document.getElementById('l2Description').value,
+          devProblem: (document.getElementById('devProblem') || {}).value || '',
+          devAcceptance: (document.getElementById('devAcceptance') || {}).value || '',
+          erpEmployeeName: (document.getElementById('erpEmployeeName') || {}).value || '',
+          erpPermissions: erpPermissions
+        };
+
+        google.script.run
+          .withSuccessHandler((res) => {
+            const box = document.getElementById('l2Alert');
+            if (!res.ok) {
+              box.className = 'mb-5 rounded-xl p-4 text-sm bg-red-50 border border-red-300 text-red-900';
+              box.innerHTML = '<strong>Revisa el formulario:</strong><ul class="list-disc pl-5 mt-1">' + res.errors.map((e) => '<li>' + e + '</li>').join('') + '</ul>';
+              return;
+            }
+            box.className = 'mb-5 rounded-xl p-4 text-sm bg-emerald-50 border border-emerald-300 text-emerald-900';
+            box.innerHTML =
+              '<strong>✅ Solicitud ' +
+              res.ticket.code +
+              ' creada.</strong> Equipo: <strong>' +
+              res.routing.team +
+              '</strong> · Canal: <code>' +
+              res.routing.deliveryChannel +
+              '</code>.';
+            document.getElementById('l2Form').reset();
+            l2ReqId = NovaHelpdesk.generateRequestId();
+            renderL2Conditionals();
+          })
+          .submitL2Ticket(payload);
+      }
+
+      function switchL2Tab(tab) {
+        const isCreate = tab === 'create';
+        document.getElementById('l2Form').classList.toggle('hidden', !isCreate);
+        document.getElementById('l2ListSection').classList.toggle('hidden', isCreate);
+        document.getElementById('l2Shell').className = (isCreate ? 'max-w-3xl' : 'max-w-6xl') + ' mx-auto px-4 py-8 transition-all duration-200';
+        document.getElementById('l2TabCreate').className =
+          'px-4 py-2 rounded-lg text-sm font-bold ' + (isCreate ? 'bg-[#0a0a0a] text-white shadow-sm' : 'text-neutral-600');
+        document.getElementById('l2TabList').className =
+          'px-4 py-2 rounded-lg text-sm font-bold ' + (!isCreate ? 'bg-[#0a0a0a] text-white shadow-sm' : 'text-neutral-600');
+        if (!isCreate) {
+          google.script.run
+            .withSuccessHandler((rows) => {
+              document.getElementById('l2ListBody').innerHTML = (rows || [])
+                .map(
+                  (t) =>
+                    '<tr class="hover:bg-[#faf8f3]">' +
+                    '<td class="px-4 py-3 font-extrabold text-black">' +
+                    t.code +
+                    '</td>' +
+                    '<td class="px-4 py-3"><div class="font-bold">' +
+                    t.requesterName +
+                    '</div><div class="text-xs text-neutral-500">' +
+                    t.department +
+                    '</div></td>' +
+                    '<td class="px-4 py-3"><div class="font-bold">' +
+                    t.category +
+                    '</div><div class="text-xs text-neutral-500">' +
+                    t.team +
+                    '</div></td>' +
+                    '<td class="px-4 py-3">' +
+                    NovaHelpdesk.stageBadgeHtml(t.stage) +
+                    '</td>' +
+                    '<td class="px-4 py-3">' +
+                    NovaHelpdesk.slaBadgeHtml(t.sla) +
+                    '</td></tr>'
+                )
+                .join('');
+            })
+            .getPortalTickets('L2', null);
+        }
+      }
+
+      function renderAllowlist() {
+        document.getElementById('allowlistItems').innerHTML = demoAllowlist
+          .map(
+            (u, i) =>
+              '<div class="flex items-center justify-between px-3 py-2 rounded-lg bg-[#faf8f3] border border-[#e5dec9]">' +
+              '<span class="font-mono">' +
+              u +
+              '</span><button onclick="removeAllowUser(' +
+              i +
+              ')" class="text-red-600 font-bold hover:underline">Quitar</button></div>'
+          )
+          .join('');
+      }
+      function openAccessModal() {
+        renderAllowlist();
+        document.getElementById('accessModal').classList.remove('hidden');
+      }
+      function addAllowUser() {
+        const inp = document.getElementById('newAllowUser');
+        const v = (inp.value || '').trim();
+        if (v) {
+          demoAllowlist.push(v);
+          inp.value = '';
+          renderAllowlist();
+        }
+      }
+      function removeAllowUser(idx) {
+        demoAllowlist.splice(idx, 1);
+        renderAllowlist();
+      }
+    </script>
+  </body>
+</html>

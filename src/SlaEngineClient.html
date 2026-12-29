@@ -1,0 +1,182 @@
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@600;700;800&display=swap"
+  rel="stylesheet"
+/>
+<link
+  rel="stylesheet"
+  href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+/>
+<style>
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+  .font-display {
+    font-family: 'Poppins', 'Inter', sans-serif;
+  }
+  .studio-canvas {
+    background-color: #f4f1ea;
+  }
+  .sla-canvas {
+    background-color: #f5f5f2;
+  }
+  .studio-card {
+    background: #ffffff;
+    border: 1px solid #ece6d3;
+    box-shadow: 0 10px 28px rgba(10, 10, 10, 0.06);
+  }
+  .btn-neo {
+    border: 2px solid #0a0a0a;
+    box-shadow: 4px 4px 0 #0a0a0a;
+    transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.12s ease;
+  }
+  .btn-neo:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 5px 5px 0 #0a0a0a;
+  }
+  .btn-neo:active {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 #0a0a0a;
+  }
+  .top-accent-bar {
+    height: 8px;
+    background: linear-gradient(90deg, #f59e0b 0%, #fbbf24 55%, #4f46e5 100%);
+  }
+</style>
+
+<script>
+  window.NovaHelpdesk = {
+    navigateTo(page) {
+      const url = new URL(window.location.href);
+      url.searchParams.set('page', page);
+      window.location.href = url.toString();
+    },
+
+    generateRequestId() {
+      if (window.crypto && window.crypto.randomUUID) {
+        return window.crypto.randomUUID();
+      }
+      return 'req-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
+    },
+
+    formatMinutes(mins) {
+      const m = Math.round(Number(mins || 0));
+      if (m < 60) return m + ' min';
+      const h = Math.floor(m / 60);
+      const rem = m % 60;
+      return rem > 0 ? h + 'h ' + rem + 'm' : h + 'h';
+    },
+
+    slaBadgeHtml(sla) {
+      if (!sla) return '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-neutral-100 text-neutral-600">N/A</span>';
+      const map = {
+        DENTRO: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+        FUERA: 'bg-red-50 text-red-700 border border-red-200',
+        EN_CURSO: sla.isAtRisk
+          ? 'bg-amber-50 text-amber-900 border border-amber-300'
+          : 'bg-sky-50 text-sky-700 border border-sky-200',
+        PAUSADO: 'bg-rose-50 text-rose-700 border border-rose-200',
+        SIN_POLITICA: 'bg-neutral-100 text-neutral-600 border border-neutral-200',
+        EXCLUDED: 'bg-neutral-200 text-neutral-500 line-through'
+      };
+      const label = sla.isAtRisk ? 'En riesgo (≥80%)' : sla.label;
+      return (
+        '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold ' +
+        (map[sla.status] || map.SIN_POLITICA) +
+        '">' +
+        label +
+        '</span>'
+      );
+    },
+
+    stageBadgeHtml(stage) {
+      const map = {
+        Nuevo: 'bg-blue-50 text-blue-700 border border-blue-200',
+        'En Proceso': 'bg-amber-50 text-amber-800 border border-amber-200',
+        'Falla Externa': 'bg-red-50 text-red-700 border border-red-200',
+        Finalizado: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+        Desestimado: 'bg-neutral-100 text-neutral-600 border border-neutral-200'
+      };
+      return (
+        '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold ' +
+        (map[stage] || 'bg-neutral-100 text-neutral-700') +
+        '">' +
+        stage +
+        '</span>'
+      );
+    },
+
+    renderTopNav(activePage) {
+      const items = [
+        { key: 'l1', label: 'Portal Tiendas', icon: 'fa-store' },
+        { key: 'l2', label: 'Nivel 2', icon: 'fa-building' },
+        { key: 'sla', label: 'Mi SLA', icon: 'fa-stopwatch' },
+        { key: 'insights', label: 'Insights', icon: 'fa-chart-line' }
+      ];
+      const linksHtml = items
+        .map((it) => {
+          const active = it.key === activePage;
+          const cls = active
+            ? 'bg-amber-400 text-black font-extrabold shadow-sm'
+            : 'text-neutral-300 hover:text-white hover:bg-neutral-800 font-semibold';
+          return (
+            '<button onclick="NovaHelpdesk.navigateTo(\'' +
+            it.key +
+            '\')" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm transition flex items-center gap-1.5 ' +
+            cls +
+            '"><i class="fa-solid ' +
+            it.icon +
+            '"></i><span>' +
+            it.label +
+            '</span></button>'
+          );
+        })
+        .join('');
+
+      return (
+        '<header class="sticky top-0 z-40 bg-[#0a0a0a] text-white border-b border-neutral-800">' +
+        '<div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">' +
+        '<div class="flex items-center gap-2.5">' +
+        '<div class="w-8 h-8 rounded-lg bg-amber-400 text-black border border-black flex items-center justify-center font-display font-extrabold text-sm">NR</div>' +
+        '<div><div class="font-display text-sm font-bold leading-tight tracking-tight">NovaRetail · Central de Soporte</div>' +
+        '<div class="text-[11px] text-neutral-400">Google Apps Script Suite · Clean-Room Demo</div></div>' +
+        '</div>' +
+        '<nav class="flex flex-wrap items-center gap-1.5">' +
+        linksHtml +
+        '<button onclick="NovaHelpdesk.resetDemo()" class="ml-1 px-2.5 py-1.5 rounded-full text-xs font-semibold bg-neutral-900 border border-neutral-700 text-amber-300 hover:bg-neutral-800 transition" title="Restaurar datos demo">' +
+        '<i class="fa-solid fa-rotate-right mr-1"></i>Reset</button>' +
+        '</nav></div></header>'
+      );
+    },
+
+    resetDemo() {
+      google.script.run
+        .withSuccessHandler(() => window.location.reload())
+        .resetDemoState();
+    },
+
+    fileToResizedDataUrl(file, maxDim) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.72));
+          };
+          img.onerror = reject;
+          img.src = ev.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+  };
+</script>
